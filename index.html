@@ -177,8 +177,8 @@
         <div class="bottom-control">
             <div class="slider-wrapper">
                 <span class="label-title">Distância</span>
-                <input type="range" id="distancia" class="horizontal-slider" min="0.1" max="100" value="6.3" step="0.1">
-                <span class="label-value" id="val-distancia">6.3 km</span>
+                <input type="range" id="distancia" class="horizontal-slider" min="0.1" max="100" value="6.8" step="0.1">
+                <span class="label-value" id="val-distancia">6.8 km</span>
             </div>
         </div>
 
@@ -274,16 +274,17 @@
             const w = canvas.width;
             const h = canvas.height;
 
+            // Fundo
             ctx.fillStyle = '#020617';
             ctx.fillRect(0, 0, w, h);
 
-            const anguloVisualRad = theta * 0.7;
-
+            const anguloVisualRad = theta * 0.6;
             const startX = 0;
-            const startY = h - 50;
+            const startY = h - 60;
             const endX = w;
             const endY = startY - w * Math.sin(anguloVisualRad);
 
+            // Montanha
             ctx.beginPath();
             ctx.moveTo(startX, startY);
             ctx.lineTo(endX, endY);
@@ -293,6 +294,7 @@
             ctx.fillStyle = '#1e293b';
             ctx.fill();
 
+            // Estrada
             ctx.beginPath();
             ctx.moveTo(startX, startY);
             ctx.lineTo(endX, endY);
@@ -300,6 +302,7 @@
             ctx.lineWidth = 4;
             ctx.stroke();
 
+            // Posição central da bike
             const bikeX = w * 0.45;
             const bikeY = startY - bikeX * Math.sin(anguloVisualRad);
 
@@ -309,45 +312,174 @@
 
             if (velocidade > 0) { animationTick += velocidade * 0.05; }
 
-            desenharRoda(-25, -12, animationTick);
-            desenharRoda(25, -12, animationTick);
+            // Configuração geométrica do quadro aero moderno
+            const traseiroX = -40, traseiroY = -18;
+            const dianteiroX = 40, dianteiroY = -18;
+            const bbX = 0, bbY = -18; // Movimento Central
+            const selimX = -15, selimY = -55;
+            const direcaoX = 22, direcaoY = -58;
 
-            ctx.strokeStyle = '#f8fafc';
-            ctx.lineWidth = 2;
+            // 1. DESENHAR RODAS REAIS (Perfil Alto Carbono)
+            desenharRodaReal(traseiroX, traseiroY, animationTick);
+            desenharRodaReal(dianteiroX, dianteiroY, animationTick);
+
+            // 2. TRANSMISSÃO (Cassete, Pedivela e Corrente)
+            ctx.save();
+            ctx.translate(bbX, bbY);
+            let rotaçaoPedal = animationTick * 0.4;
+            ctx.rotate(rotaçaoPedal);
+            
+            // Pedivela e Spider integrado
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(16, 0); ctx.stroke();
+            // Coroa maior e menor (detalhada)
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI*2); ctx.stroke();
+            ctx.restore();
+
+            // Cassete traseiro
+            ctx.beginPath(); ctx.arc(traseiroX, traseiroY, 7, 0, Math.PI*2); ctx.fillStyle = '#94a3b8'; ctx.fill();
+            
+            // Linha da Corrente
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(-25, -12); ctx.lineTo(0, -12); ctx.lineTo(-10, -32); ctx.lineTo(-25, -12);
-            ctx.moveTo(0, -12); ctx.lineTo(15, -35); ctx.lineTo(25, -12);
-            ctx.moveTo(-10, -32); ctx.lineTo(15, -35);
+            ctx.moveTo(bbX, bbY - 10); ctx.lineTo(traseiroX, traseiroY - 7);
+            ctx.moveTo(bbX, bbY + 10); ctx.lineTo(traseiroX, traseiroY + 7);
             ctx.stroke();
 
-            ctx.beginPath(); ctx.moveTo(15, -35); ctx.lineTo(12, -39); ctx.lineTo(18, -39); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(-16, -32); ctx.lineTo(-4, -32); ctx.strokeStyle = '#ef4444'; ctx.stroke();
+            // 3. QUADRO DETALHADO (Geometria de carbono integrada)
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 4;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(traseiroX, traseiroY); ctx.lineTo(bbX, bbY); // Chainstay
+            ctx.lineTo(selimX, selimY); // Seat tube
+            ctx.lineTo(traseiroX, traseiroY); // Seatstay
+            ctx.moveTo(bbX, bbY); ctx.lineTo(direcaoX, direcaoY); // Down tube
+            ctx.lineTo(selimX, selimY); // Top tube
+            ctx.stroke();
 
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(5, -45); ctx.lineTo(15, -37); ctx.stroke();
-            ctx.beginPath(); ctx.arc(7, -52, 5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+            // Garfo dianteiro integrado
+            ctx.beginPath(); ctx.moveTo(direcaoX, direcaoY); ctx.lineTo(dianteiroX, dianteiroY); ctx.stroke();
 
-            let pedalAngulo = animationTick * 0.2;
-            let pedalX = Math.cos(pedalAngulo) * 6;
-            let pedalY = Math.sin(pedalAngulo) * 6 - 12;
-            ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(pedalX, pedalY); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+            // Guidão Drop integrado de carbono aero e Selim
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(direcaoX, direcaoY - 2); ctx.lineTo(direcaoX + 6, direcaoY - 2); ctx.arc(direcaoX + 6, direcaoY + 2, 4, -Math.PI/2, Math.PI/2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(selimX - 8, selimY); ctx.lineTo(selimX + 6, selimY); ctx.strokeStyle = '#ef4444'; ctx.stroke();
+
+            // Caramanhola (Garrafinha de água no quadro)
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(bbX + 6, bbY - 12); ctx.lineTo(selimX + 4, selimY + 15); ctx.stroke();
+
+            // 4. CICLISTA REALISTA (Anatomia, Uniforme e Capacete)
+            const quadrilX = selimX, quadrilY = selimY - 6;
+            const ombroX = 10, ombroY = -68;
+            const cabecaX = 18, cabecaY = -80;
+
+            // Braço inclinado na posição de Sprint/Drop
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4; // Camisa/Pele do braço
+            ctx.beginPath(); ctx.moveTo(ombroX, ombroY); ctx.lineTo(24, -62); ctx.lineTo(direcaoX + 4, direcaoY); ctx.stroke();
+
+            // Tronco (Músculo/Camisa de Ciclismo)
+            ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 14; // Bretelle/Camisa azul escuro
+            ctx.beginPath(); ctx.moveTo(quadrilX, quadrilY); ctx.lineTo(ombroX, ombroY); ctx.stroke();
+
+            // Cabeça com Óculos de Ciclismo e Capacete Aero
+            ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.arc(cabecaX, cabecaY, 6, 0, Math.PI * 2); ctx.fill(); // Rosto
+            ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cabecaX + 1, cabecaY - 3, 7, Math.PI, 0); ctx.fill(); // Capacete Aero
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(cabecaX + 3, cabecaY - 1, 4, 2); // Óculos
+
+            // 5. DINÂMICA DAS PERNAS (Pedalada Realista Intercalada)
+            desenharPernaReal(quadrilX, quadrilY, bbX, bbY, rotaçaoPedal, true); // Perna Direita (Frente)
+            desenharPernaReal(quadrilX, quadrilY, bbX, bbY, rotaçaoPedal + Math.PI, false); // Perna Esquerda (Trás)
 
             ctx.restore();
         }
 
-        function desenharRoda(x, y, tick) {
-            ctx.save(); 
+        function desenharRodaReal(x, y, tick) {
+            ctx.save();
             ctx.translate(x, y);
             ctx.rotate(tick);
-            ctx.beginPath(); 
-            ctx.arc(0, 0, 12, 0, Math.PI * 2); 
-            ctx.strokeStyle = '#475569'; 
-            ctx.lineWidth = 3; 
-            ctx.stroke(); // Correção aqui (faltava o ctx.)
-            ctx.strokeStyle = '#94a3b8'; 
+
+            // Cubo Central
+            ctx.beginPath(); ctx.arc(0,0, 4, 0, Math.PI*2); ctx.fillStyle = '#94a3b8'; ctx.fill();
+
+            // Raios da Roda Inox
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.4)';
             ctx.lineWidth = 1;
-            for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke(); }
+            for (let i = 0; i < 12; i++) {
+                ctx.rotate(Math.PI / 6);
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.stroke();
+            }
+
+            // Aro de Carbono Perfil Alto (Aero)
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Pneu de Estrada (Slick Black)
+            ctx.beginPath();
+            ctx.arc(0, 0, 19, 0, Math.PI * 2);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function desenharPernaReal(qX, qY, bbX, bbY, anguloPedal, ehFrente) {
+            // Posição física do pedal
+            const raioPedivela = 11;
+            const pX = bbX + Math.cos(anguloPedal) * raioPedivela;
+            const pY = bbY + Math.sin(anguloPedal) * raioPedivela;
+
+            // Cinemática das articulações (Comprimento da Coxa e Canela)
+            const coxa = 23;
+            const canela = 22;
+
+            // Distância quadril até o pedal
+            const d = Math.sqrt(Math.pow(pX - qX, 2) + Math.pow(pY - qY, 2));
+            
+            // Lei dos Cossenos para achar a flexão do joelho
+            let cosJoelho = (Math.pow(coxa, 2) + Math.pow(canela, 2) - Math.pow(d, 2)) / (2 * coxa * canela);
+            cosJoelho = Math.max(-1, Math.min(1, cosJoelho));
+            const anguloJoelho = Math.PI - Math.acos(cosJoelho);
+
+            // Ângulo base do quadril em direção ao pedal
+            const anguloBase = Math.atan2(pY - qY, pX - qX);
+            
+            // Ângulo interno do quadril
+            let cosQuadril = (Math.pow(coxa, 2) + Math.pow(d, 2) - Math.pow(canela, 2)) / (2 * coxa * d);
+            cosQuadril = Math.max(-1, Math.min(1, cosQuadril));
+            const anguloInternoQuadril = Math.acos(cosQuadril);
+
+            // Coordenadas finais do Joelho
+            const jX = qX + Math.cos(anguloBase - anguloInternoQuadril) * coxa;
+            const jY = qY + Math.sin(anguloBase - anguloInternoQuadril) * coxa;
+
+            // Traçado vetorial da perna
+            ctx.save();
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // Diferencia tom da perna de trás para dar profundidade 3D
+            ctx.strokeStyle = ehFrente ? '#38bdf8' : '#1d4ed8'; 
+            
+            // Coxa (Músculo)
+            ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(qX, qY); ctx.lineTo(jX, jY); ctx.stroke();
+
+            // Canela/Panturrilha e Sapatilha integrada
+            ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(jX, jY); ctx.lineTo(pX, pY); ctx.stroke();
+
+            // Sapatilha Aero Branca/Detalhe
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(pX - 4, pY); ctx.lineTo(pX + 5, pY); ctx.stroke();
+
             ctx.restore();
         }
 
