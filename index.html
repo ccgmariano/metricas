@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Performance de Ciclismo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: #38bdf8;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        p.subtitle {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .simulator-grid {
+            display: grid;
+            grid-template-columns: 100px 1fr 100px;
+            grid-template-rows: auto 1fr auto;
+            gap: 15px;
+            width: 100%;
+            max-width: 850px;
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+            border: 1px solid #334155;
+        }
+
+        .top-control { grid-column: 2 / 3; grid-row: 1 / 2; text-align: center; }
+        .bottom-control { grid-column: 2 / 3; grid-row: 3 / 4; text-align: center; }
+        .left-control { grid-column: 1 / 2; grid-row: 2 / 3; display: flex; justify-content: center; align-items: center; }
+        .right-control { grid-column: 3 / 4; grid-row: 2 / 3; display: flex; justify-content: center; align-items: center; }
+
+        .center-panel {
+            grid-column: 2 / 3;
+            grid-row: 2 / 3;
+            background: #020617;
+            border: 3px solid #475569;
+            border-radius: 12px;
+            position: relative;
+            height: 380px;
+            overflow: hidden;
+            box-shadow: inset 0 4px 20px rgba(0,0,0,0.8);
+        }
+
+        .hud-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 12px 18px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .hud-line { font-size: 16px; font-weight: bold; margin-bottom: 4px; color: #f1f5f9; }
+        .hud-line span { color: #38bdf8; font-family: monospace; font-size: 18px; }
+        #bikeCanvas { width: 100%; height: 100%; display: block; }
+
+        .slider-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .slider-wrapper-vertical { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: center; gap: 12px; }
+        .label-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+        
+        .label-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #38bdf8;
+            background: #0f172a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-align: center;
+            border: 1px solid #334155;
+            min-width: 70px;
+        }
+
+        .horizontal-slider {
+            width: 100%;
+            min-width: 250px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: #334155;
+            outline: none;
+            cursor: pointer;
+        }
+        .horizontal-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #38bdf8; border: 2px solid #fff; }
+
+        .vertical-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 8px;
+            height: 240px;
+            border-radius: 4px;
+            background: #334155;
+            outline: none;
+            cursor: pointer;
+            writing-mode: vertical-lr;
+            direction: rtl;
+        }
+        .vertical-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #38bdf8; border: 2px solid #fff; }
+
+        @media (max-width: 700px) {
+            .simulator-grid { display: flex; flex-direction: column; gap: 20px; }
+            .vertical-slider { writing-mode: horizontal-tb; direction: ltr; height: 8px; width: 100%; }
+            .slider-wrapper-vertical { width: 100%; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Simulador de Performance de Ciclismo</h1>
+    <p class="subtitle">Métricas baseadas em padrões reais do ciclismo de estrada</p>
+
+    <div class="simulator-grid">
+        
+        <div class="top-control">
+            <div class="slider-wrapper">
+                <span class="label-title">Potência</span>
+                <input type="range" id="potencia" class="horizontal-slider" min="0" max="1500" value="240" step="5">
+                <span class="label-value" id="val-potencia">240 W</span>
+            </div>
+        </div>
+
+        <div class="left-control">
+            <div class="slider-wrapper-vertical">
+                <span class="label-title">Peso</span>
+                <input type="range" id="peso" class="vertical-slider" min="50" max="120" value="75" step="1">
+                <span class="label-value" id="val-peso">75 kg</span>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div class="hud-display">
+                <div class="hud-line">VELOCIDADE: <span id="hud-velocidade">0.0 km/h</span></div>
+                <div class="hud-line">TEMPO: <span id="hud-tempo">0h 00m 00s</span></div>
+            </div>
+            <canvas id="bikeCanvas"></canvas>
+        </div>
+
+        <div class="right-control">
+            <div class="slider-wrapper-vertical">
+                <span class="label-title">Inclinação</span>
+                <input type="range" id="inclinacao" class="vertical-slider" min="0" max="30" value="13.5" step="0.1">
+                <span class="label-value" id="val-inclinacao">13.5%</span>
+            </div>
+        </div>
+
+        <div class="bottom-control">
+            <div class="slider-wrapper">
+                <span class="label-title">Distância</span>
+                <input type="range" id="distancia" class="horizontal-slider" min="0.1" max="100" value="6.3" step="0.1">
+                <span class="label-value" id="val-distancia">6.3 km</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const sliderPotencia = document.getElementById('potencia');
+        const sliderPeso = document.getElementById('peso');
+        const sliderInclinacao = document.getElementById('inclinacao');
+        const sliderDistancia = document.getElementById('distancia');
+
+        const valPotencia = document.getElementById('val-potencia');
+        const valPeso = document.getElementById('val-peso');
+        const valInclinacao = document.getElementById('val-inclinacao');
+        const valDistancia = document.getElementById('val-distancia');
+
+        const hudVelocidade = document.getElementById('hud-velocidade');
+        const hudTempo = document.getElementById('hud-tempo');
+
+        const canvas = document.getElementById('bikeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let animationTick = 0;
+
+        function calcularFisica() {
+            const P = parseFloat(sliderPotencia.value);       
+            const m = parseFloat(sliderPeso.value);           
+            const pct = parseFloat(sliderInclinacao.value); 
+            const d = parseFloat(sliderDistancia.value);       
+
+            valPotencia.innerText = `${P} W`;
+            valPeso.innerText = `${m} kg`;
+            valInclinacao.innerText = `${pct.toFixed(1)}%`;
+            valDistancia.innerText = d >= 1 ? `${d.toFixed(1)} km` : `${(d*1000).toFixed(0)} m`;
+
+            const theta = Math.atan(pct / 100);
+
+            const g = 9.81;       
+            const Crr = 0.005;    
+            const CdA = 0.32;     
+            const rho = 1.225;    
+
+            const F_gravidade = m * g * Math.sin(theta);
+            const F_rolamento = m * g * Crr * Math.cos(theta);
+            const F_constante = F_gravidade + F_rolamento;
+
+            let v_ms = 0; 
+
+            if (P > 0) {
+                let v = 0.1;
+                for (let i = 0; i < 30; i++) {
+                    let f = F_constante * v + 0.5 * CdA * rho * Math.pow(v, 3) - P;
+                    let df = F_constante + 1.5 * CdA * rho * Math.pow(v, 2);
+                    let v_next = v - f / df;
+                    if (Math.abs(v_next - v) < 0.0001) {
+                        v = v_next;
+                        break;
+                    }
+                    v = v_next;
+                }
+                v_ms = Math.max(0, v);
+            }
+
+            let v_kmh = v_ms * 3.6;
+
+            if (P === 0 && pct === 0) { v_kmh = 0; }
+
+            let tempo_segundos = 0;
+            if (v_kmh > 0) { tempo_segundos = (d / v_kmh) * 3600; }
+
+            hudVelocidade.innerText = `${v_kmh.toFixed(1)} km/h`;
+            hudTempo.innerText = v_kmh === 0 ? "Infinito (Parado)" : formatarTempo(tempo_segundos);
+
+            desenharCenario(theta, v_kmh);
+        }
+
+        function formatarTempo(segundos) {
+            const h = Math.floor(segundos / 3600);
+            const m = Math.floor((segundos % 3600) / 60);
+            const s = Math.floor(segundos % 60);
+            return `${h}h ${m < 10 ? '0' : ''}${m}m ${s < 10 ? '0' : ''}${s}s`;
+        }
+
+        function desenharCenario(theta, velocidade) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            const anguloVisualRad = theta * 0.7;
+
+            const startX = 0;
+            const startY = h - 50;
+            const endX = w;
+            const endY = startY - w * Math.sin(anguloVisualRad);
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            const bikeX = w * 0.45;
+            const bikeY = startY - bikeX * Math.sin(anguloVisualRad);
+
+            ctx.save();
+            ctx.translate(bikeX, bikeY);
+            ctx.rotate(-anguloVisualRad);
+
+            if (velocidade > 0) { animationTick += velocidade * 0.05; }
+
+            desenharRoda(-25, -12, animationTick);
+            desenharRoda(25, -12, animationTick);
+
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-25, -12); ctx.lineTo(0, -12); ctx.lineTo(-10, -32); ctx.lineTo(-25, -12);
+            ctx.moveTo(0, -12); ctx.lineTo(15, -35); ctx.lineTo(25, -12);
+            ctx.moveTo(-10, -32); ctx.lineTo(15, -35);
+            ctx.stroke();
+
+            ctx.beginPath(); ctx.moveTo(15, -35); ctx.lineTo(12, -39); ctx.lineTo(18, -39); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-16, -32); ctx.lineTo(-4, -32); ctx.strokeStyle = '#ef4444'; ctx.stroke();
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(5, -45); ctx.lineTo(15, -37); ctx.stroke();
+            ctx.beginPath(); ctx.arc(7, -52, 5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+
+            let pedalAngulo = animationTick * 0.2;
+            let pedalX = Math.cos(pedalAngulo) * 6;
+            let pedalY = Math.sin(pedalAngulo) * 6 - 12;
+            ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(pedalX, pedalY); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function desenharRoda(x, y, tick) {
+            ctx.save(); 
+            ctx.translate(x, y);
+            ctx.rotate(tick);
+            ctx.beginPath(); 
+            ctx.arc(0, 0, 12, 0, Math.PI * 2); 
+            ctx.strokeStyle = '#475569'; 
+            ctx.lineWidth = 3; 
+            ctx.stroke(); // Correção aqui (faltava o ctx.)
+            ctx.strokeStyle = '#94a3b8'; 
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke(); }
+            ctx.restore();
+        }
+
+        sliderPotencia.addEventListener('input', calcularFisica);
+        sliderPeso.addEventListener('input', calcularFisica);
+        sliderInclinacao.addEventListener('input', calcularFisica);
+        sliderDistancia.addEventListener('input', calcularFisica);
+
+        function animLoop() { calcularFisica(); requestAnimationFrame(animLoop); }
+        requestAnimationFrame(animLoop);
+    </script>
+</body>
+</html>
